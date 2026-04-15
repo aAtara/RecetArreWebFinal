@@ -1,0 +1,891 @@
+@page "/recetas/{Id:int}"
+@using System
+@using System.Globalization
+@inject IRecetaService recetaService
+@inject IComentarioService comentarioService
+@inject IRatingService ratingService
+@inject ICategoriaService categoriaService
+@inject IIngredienteService ingredienteService
+@inject NavigationManager navigation
+@inject IJSRuntime JSRuntime
+
+<PageTitle>@(receta?.Titulo ?? "Receta")</PageTitle>
+
+<div class="receta-detalle kitchen-container"><div class="container-fluid py-4 px-3 px-md-4">
+    @if (receta == null)
+    {
+        <div class="text-center py-5">
+            <div class="spinner-border text-primary" role="status"></div>
+            <p class="text-muted mt-3">Cargando receta...</p>
+        </div>
+    }
+    else
+    {
+        <!-- Barra superior -->
+        <div class="mb-3">
+            <button class="btn btn-outline-secondary btn-sm" @onclick="VolverARecetas">
+                <span class="bi bi-arrow-left me-1"></span> Volver a Recetas
+            </button>
+        </div>
+
+        <!-- Alertas -->
+        @if (!string.IsNullOrEmpty(mensajeExito))
+        {
+            <div class="alert alert-success alert-dismissible fade show shadow-sm">
+                <span class="bi bi-check-circle me-2"></span>@mensajeExito
+                <button type="button" class="btn-close" @onclick="() => mensajeExito = string.Empty"></button>
+            </div>
+        }
+        @if (!string.IsNullOrEmpty(mensajeError))
+        {
+            <div class="alert alert-danger alert-dismissible fade show shadow-sm">
+                <span class="bi bi-exclamation-triangle me-2"></span>@mensajeError
+                <button type="button" class="btn-close" @onclick="() => mensajeError = string.Empty"></button>
+            </div>
+        }
+
+        <!-- HERO / ENCABEZADO -->
+        <div class="hero-card card border-0 shadow-sm mb-4 overflow-hidden">
+            <div class="hero-bg p-4 p-md-5 text-white position-relative">
+                <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+                    <div class="flex-grow-1">
+                        @if (receta.EstaPublicado)
+                        {
+                            <span class="badge bg-success-subtle text-success-emphasis mb-2">
+                                <span class="bi bi-check2-circle me-1"></span>Publicado
+                            </span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-light text-dark mb-2">
+                                <span class="bi bi-file-earmark me-1"></span>Borrador
+                            </span>
+                        }
+                        <h1 class="display-6 fw-bold mb-2">@receta.Titulo</h1>
+                        @if (!string.IsNullOrEmpty(receta.Descripcion))
+                        {
+                            <p class="lead mb-0 opacity-90">@receta.Descripcion</p>
+                        }
+                    </div>
+                    <AuthorizeView>
+                        <Authorized>
+                            <div class="dropdown">
+                                <button class="btn btn-light btn-sm" data-bs-toggle="dropdown" aria-label="Acciones">
+                                    <span class="bi bi-three-dots-vertical"></span>
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end shadow">
+                                    <li>
+                                        <button class="dropdown-item" @onclick="IrAEditar">
+                                            <span class="bi bi-pencil me-2"></span>Editar
+                                        </button>
+                                    </li>
+                                    <li><hr class="dropdown-divider" /></li>
+                                    <li>
+                                        <button class="dropdown-item text-danger" @onclick="EliminarReceta">
+                                            <span class="bi bi-trash me-2"></span>Eliminar
+                                        </button>
+                                    </li>
+                                </ul>
+                            </div>
+                        </Authorized>
+                    </AuthorizeView>
+                </div>
+            </div>
+
+            <!-- Meta info -->
+            <div class="row g-0 text-center border-top">
+                <div class="col-6 col-md-3 p-3 border-end">
+                    <div class="text-muted small"><span class="bi bi-clock me-1"></span>Preparación</div>
+                    <div class="fw-bold fs-5">@receta.TiempoPreparacionMinutos min</div>
+                </div>
+                <div class="col-6 col-md-3 p-3 border-end">
+                    <div class="text-muted small"><span class="bi bi-fire me-1"></span>Cocción</div>
+                    <div class="fw-bold fs-5">@receta.TiempoCoccionMinutos min</div>
+                </div>
+                <div class="col-6 col-md-3 p-3 border-end">
+                    <div class="text-muted small"><span class="bi bi-hourglass-split me-1"></span>Total</div>
+                    <div class="fw-bold fs-5 text-primary">@(receta.TiempoPreparacionMinutos + receta.TiempoCoccionMinutos) min</div>
+                </div>
+                <div class="col-6 col-md-3 p-3">
+                    <div class="text-muted small"><span class="bi bi-people me-1"></span>Porciones</div>
+                    <div class="fw-bold fs-5">@receta.Porciones</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            <!-- Columna principal -->
+            <div class="col-12 col-lg-8">
+                <!-- Instrucciones como pasos -->
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header bg-white py-3">
+                        <h5 class="mb-0"><span class="bi bi-list-ol me-2 text-primary"></span>Instrucciones</h5>
+                    </div>
+                    <div class="card-body">
+                        @{
+                            var pasos = (receta.Instrucciones ?? string.Empty)
+                                .Split(new[] { '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries)
+                                .Select(p => p.Trim())
+                                .Where(p => p.Length > 0)
+                                .ToList();
+                        }
+                        @if (string.IsNullOrWhiteSpace(receta.Instrucciones))
+                        {
+                            <div class="text-center text-muted py-3">
+                                <span class="bi bi-journal-x d-block display-5 mb-2 opacity-50"></span>
+                                <p class="mb-0">Esta receta aún no tiene instrucciones.</p>
+                            </div>
+                        }
+                        else if (pasos.Count <= 1)
+                        {
+                            <div class="texto-receta">@receta.Instrucciones</div>
+                        }
+                        else
+                        {
+                            <ol class="pasos-lista list-unstyled mb-0">
+                                @for (int i = 0; i < pasos.Count; i++)
+                                {
+                                    <li class="paso-item d-flex mb-3">
+                                        <div class="paso-numero">@(i + 1)</div>
+                                        <div class="paso-texto">@pasos[i]</div>
+                                    </li>
+                                }
+                            </ol>
+                        }
+                    </div>
+                </div>
+
+                <!-- RATING -->
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header bg-white py-3 d-flex align-items-center">
+                        <h5 class="mb-0"><span class="bi bi-star-fill me-2 text-warning"></span>Calificación</h5>
+                        @if (promedioRating != null && promedioRating.TotalRatings > 0)
+                        {
+                            <span class="badge bg-light text-dark ms-2">
+                                @promedioRating.TotalRatings @(promedioRating.TotalRatings == 1 ? "valoración" : "valoraciones")
+                            </span>
+                        }
+                    </div>
+                    <div class="card-body">
+                        @if (promedioRating == null)
+                        {
+                            <div class="text-center py-3">
+                                <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+                                <p class="text-muted mt-2 mb-0">Cargando calificaciones...</p>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="row align-items-center">
+                                <div class="col-md-5 text-center mb-4 mb-md-0">
+                                    <div class="display-3 fw-bold text-primary mb-1">
+                                        @(promedioRating.TotalRatings > 0 ? promedioRating.Promedio.ToString("F1", CultureInfo.InvariantCulture) : "0.0")
+                                    </div>
+                                    <div class="mb-2">
+                                        @for (int i = 1; i <= 5; i++)
+                                        {
+                                            if (i <= Math.Floor(promedioRating.Promedio))
+                                            {
+                                                <span class="bi bi-star-fill text-warning" style="font-size: 1.5rem;"></span>
+                                            }
+                                            else if (i == Math.Ceiling(promedioRating.Promedio) && promedioRating.Promedio % 1 > 0)
+                                            {
+                                                <span class="bi bi-star-half text-warning" style="font-size: 1.5rem;"></span>
+                                            }
+                                            else
+                                            {
+                                                <span class="bi bi-star text-warning" style="font-size: 1.5rem;"></span>
+                                            }
+                                        }
+                                    </div>
+                                    <div class="text-muted small">
+                                        Basado en @promedioRating.TotalRatings @(promedioRating.TotalRatings == 1 ? "valoración" : "valoraciones")
+                                    </div>
+                                </div>
+
+                                <div class="col-md-7">
+                                    @if (promedioRating.TotalRatings > 0)
+                                    {
+                                        <div class="rating-distribution">
+                                            @for (int i = 5; i >= 1; i--)
+                                            {
+                                                var distribucionItem = promedioRating.Distribucion?.FirstOrDefault(d => d.Estrellas == i);
+                                                var cantidad = distribucionItem?.Cantidad ?? 0;
+                                                var porcentaje = promedioRating.TotalRatings > 0
+                                                    ? (cantidad * 100.0 / promedioRating.TotalRatings)
+                                                    : 0;
+
+                                                <div class="d-flex align-items-center mb-2">
+                                                    <div class="me-2 text-nowrap" style="width: 36px;">
+                                                        <span class="fw-semibold">@i</span>
+                                                        <span class="bi bi-star-fill text-warning small"></span>
+                                                    </div>
+                                                    <div class="progress flex-grow-1" style="height: 10px;">
+                                                        <div class="progress-bar bg-warning" role="progressbar"
+                                                             style="width: @(porcentaje.ToString("F1", CultureInfo.InvariantCulture))%"
+                                                             aria-valuenow="@porcentaje" aria-valuemin="0" aria-valuemax="100"></div>
+                                                    </div>
+                                                    <div class="ms-2 text-muted small text-end" style="width: 40px;">
+                                                        @cantidad
+                                                    </div>
+                                                </div>
+                                            }
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <div class="text-center text-muted py-3">
+                                            <span class="bi bi-star d-block display-4 mb-2"></span>
+                                            <p class="mb-0">Esta receta aún no tiene calificaciones</p>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+
+                            <hr class="my-4" />
+
+                            <AuthorizeView>
+                                <Authorized>
+                                    <div class="user-rating-section">
+                                        <h6 class="mb-3 text-center">
+                                            @(miRating == null ? "¿Probaste esta receta? ¡Califícala!" : "Tu calificación")
+                                        </h6>
+
+                                        @if (miRating == null)
+                                        {
+                                            <div class="d-flex justify-content-center mb-2 rating-stars-input"
+                                                 @onmouseleave="() => SetHoverRating(0)">
+                                                @for (int i = 1; i <= 5; i++)
+                                                {
+                                                    var estrellaValor = i;
+                                                    <button type="button"
+                                                            class="btn btn-link p-0 mx-1 rating-star"
+                                                            @onclick="() => CrearRating(estrellaValor)"
+                                                            @onmouseover="() => SetHoverRating(estrellaValor)"
+                                                            aria-label="@($"Calificar con {estrellaValor} estrellas")">
+                                                        <i class="bi @(i <= hoverRating ? "bi-star-fill" : "bi-star") text-warning"
+                                                           style="font-size: 2.25rem; line-height: 1;"></i>
+                                                    </button>
+                                                }
+                                            </div>
+                                            <div class="text-center text-muted small" style="min-height: 1.25rem;">
+                                                @(hoverRating > 0 ? GetRatingDescription(hoverRating) : "Haz clic en una estrella para calificar")
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <div class="d-flex align-items-center justify-content-between p-3 bg-light rounded">
+                                                <div>
+                                                    <div class="mb-1">
+                                                        @for (int i = 1; i <= 5; i++)
+                                                        {
+                                                            <i class="bi @(i <= miRating.Valor ? "bi-star-fill" : "bi-star") text-warning"
+                                                               style="font-size: 1.25rem;"></i>
+                                                        }
+                                                        <span class="ms-2 fw-semibold">@GetRatingDescription(miRating.Valor)</span>
+                                                    </div>
+                                                    <small class="text-muted">
+                                                        Calificado el @miRating.CreadoUtc.ToLocalTime().ToString("dd/MM/yyyy")
+                                                    </small>
+                                                </div>
+                                                <button class="btn btn-sm btn-outline-danger" @onclick="EliminarMiRating">
+                                                    <span class="bi bi-trash me-1"></span>Eliminar
+                                                </button>
+                                            </div>
+                                        }
+                                    </div>
+                                </Authorized>
+                                <NotAuthorized>
+                                    <div class="text-center py-3">
+                                        <a href="/login" class="btn btn-outline-primary">
+                                            <span class="bi bi-box-arrow-in-right me-1"></span>Inicia sesión para calificar
+                                        </a>
+                                    </div>
+                                </NotAuthorized>
+                            </AuthorizeView>
+                        }
+                    </div>
+                </div>
+
+                <!-- Comentarios -->
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">
+                            <span class="bi bi-chat-dots me-2 text-primary"></span>
+                            Comentarios (@(comentarios?.Count ?? 0))
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <AuthorizeView>
+                            <Authorized>
+                                <div class="mb-4 comentario-form">
+                                    <textarea class="form-control mb-2" rows="2" maxlength="500"
+                                              placeholder="Escribe un comentario... (Ctrl+Enter para enviar)"
+                                              @bind="nuevoComentario" @bind:event="oninput"
+                                              @onkeydown="HandleKeyDown"></textarea>
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <small class="text-muted">@nuevoComentario.Length / 500</small>
+                                        <button class="btn btn-primary btn-sm px-3" @onclick="CrearComentario"
+                                                disabled="@(string.IsNullOrWhiteSpace(nuevoComentario) || enviandoComentario)">
+                                            @if (enviandoComentario)
+                                            {
+                                                <span class="spinner-border spinner-border-sm me-1"></span>
+                                                <span>Enviando...</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="bi bi-send me-1"></span>
+                                                <span>Enviar</span>
+                                            }
+                                        </button>
+                                    </div>
+                                </div>
+                            </Authorized>
+                            <NotAuthorized>
+                                <div class="alert alert-light mb-4 text-center">
+                                    <a href="/login" class="link-primary fw-semibold">Inicia sesión</a> para comentar.
+                                </div>
+                            </NotAuthorized>
+                        </AuthorizeView>
+
+                        @if (comentarios == null)
+                        {
+                            <p class="text-muted text-center mb-0">Cargando comentarios...</p>
+                        }
+                        else if (!comentarios.Any())
+                        {
+                            <div class="text-center text-muted py-3">
+                                <span class="bi bi-chat d-block display-5 mb-2 opacity-50"></span>
+                                <p class="mb-0">No hay comentarios todavía. ¡Sé el primero!</p>
+                            </div>
+                        }
+                        else
+                        {
+                            @foreach (var comentario in comentarios)
+                            {
+                                var nombreCorto = string.IsNullOrEmpty(comentario.UsuarioId)
+                                    ? "?"
+                                    : (comentario.UsuarioId.Length > 8 ? comentario.UsuarioId[..8] : comentario.UsuarioId);
+                                var inicial = (nombreCorto.Length > 0 ? nombreCorto[0] : '?').ToString().ToUpper();
+
+                                <div class="d-flex mb-3 pb-3 border-bottom comentario-item">
+                                    <div class="flex-shrink-0">
+                                        <div class="avatar-circle">@inicial</div>
+                                    </div>
+                                    <div class="flex-grow-1 ms-3">
+                                        <div class="d-flex justify-content-between align-items-start">
+                                            <div>
+                                                <span class="fw-semibold">@nombreCorto</span>
+                                                <span class="text-muted small ms-2">
+                                                    @comentario.CreadoUtc.ToLocalTime().ToString("dd/MM/yyyy HH:mm")
+                                                </span>
+                                            </div>
+                                            <AuthorizeView>
+                                                <Authorized>
+                                                    <button class="btn btn-sm btn-link text-danger p-0"
+                                                            @onclick="() => EliminarComentario(comentario.Id)"
+                                                            title="Eliminar comentario">
+                                                        <span class="bi bi-x-lg"></span>
+                                                    </button>
+                                                </Authorized>
+                                            </AuthorizeView>
+                                        </div>
+                                        <p class="mb-0 mt-1">@comentario.Contenido</p>
+                                    </div>
+                                </div>
+                            }
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sidebar -->
+            <div class="col-12 col-lg-4">
+              <div class="sidebar-sticky">
+                <!-- Categorías -->
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header bg-white py-3">
+                        <h5 class="mb-0"><span class="bi bi-tags me-2 text-primary"></span>Categorías</h5>
+                    </div>
+                    <div class="card-body">
+                        @if (receta.CategoriaIds != null && receta.CategoriaIds.Any() && categorias != null)
+                        {
+                            <div class="d-flex flex-wrap gap-2">
+                                @foreach (var catId in receta.CategoriaIds)
+                                {
+                                    var cat = categorias.FirstOrDefault(c => c.Id == catId);
+                                    if (cat != null)
+                                    {
+                                        <span class="badge rounded-pill bg-primary-subtle text-primary-emphasis px-3 py-2">
+                                            @cat.Nombre
+                                        </span>
+                                    }
+                                }
+                            </div>
+                        }
+                        else
+                        {
+                            <p class="text-muted mb-0">Sin categorías</p>
+                        }
+                    </div>
+                </div>
+
+                <!-- Ingredientes -->
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header bg-white py-3">
+                        <h5 class="mb-0"><span class="bi bi-basket me-2 text-primary"></span>Ingredientes</h5>
+                    </div>
+                    <div class="card-body">
+                        @if (receta.IngredienteIds != null && receta.IngredienteIds.Any() && ingredientes != null)
+                        {
+                            <ul class="list-group list-group-flush">
+                                @foreach (var ingId in receta.IngredienteIds)
+                                {
+                                    var ing = ingredientes.FirstOrDefault(i => i.Id == ingId);
+                                    if (ing != null)
+                                    {
+                                        <li class="list-group-item px-0 d-flex align-items-center">
+                                            <span class="bi bi-check2-circle text-success me-2"></span>
+                                            @ing.Nombre
+                                        </li>
+                                    }
+                                }
+                            </ul>
+                        }
+                        else
+                        {
+                            <p class="text-muted mb-0">Sin ingredientes</p>
+                        }
+                    </div>
+                </div>
+
+                <!-- Info -->
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header bg-white py-3">
+                        <h5 class="mb-0"><span class="bi bi-info-circle me-2 text-primary"></span>Información</h5>
+                    </div>
+                    <div class="card-body">
+                        <ul class="list-unstyled mb-0">
+                            <li class="mb-3">
+                                <span class="text-muted small d-block">
+                                    <span class="bi bi-calendar-plus me-1"></span>Creado
+                                </span>
+                                <span class="fw-semibold">@receta.CreadoUtc.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span>
+                            </li>
+                            <li>
+                                <span class="text-muted small d-block">
+                                    <span class="bi bi-calendar-check me-1"></span>Última modificación
+                                </span>
+                                <span class="fw-semibold">@receta.ModificadoUtc.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+              </div>
+            </div>
+        </div>
+    }
+</div></div>
+
+<style>
+    .receta-detalle .hero-bg {
+        background: linear-gradient(135deg, var(--dark) 0%, var(--darker) 100%);
+    }
+
+    .receta-detalle .hero-card {
+        border-radius: 1rem;
+    }
+
+    .receta-detalle .card {
+        border-radius: 0.75rem;
+    }
+
+    /* Pasos numerados */
+    .pasos-lista .paso-item {
+        align-items: flex-start;
+    }
+
+    .pasos-lista .paso-numero {
+        flex-shrink: 0;
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        background: var(--primary);
+        color: #fff;
+        font-weight: 800;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-right: 0.9rem;
+        box-shadow: 0 4px 12px rgba(232, 93, 78, 0.35);
+        font-family: var(--font-display);
+    }
+
+    .pasos-lista .paso-texto {
+        padding-top: 0.3rem;
+        line-height: 1.6;
+    }
+
+    /* Estrellas de rating */
+    .rating-star {
+        border: none;
+        background: none;
+        transition: transform 0.15s ease;
+    }
+
+    .rating-star:hover {
+        transform: scale(1.15);
+    }
+
+    .rating-star:focus {
+        outline: none;
+        box-shadow: none;
+    }
+
+    /* Avatar de comentarios */
+    .avatar-circle {
+        width: 42px;
+        height: 42px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%);
+        color: #fff;
+        font-weight: 800;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.05rem;
+        box-shadow: 0 2px 8px rgba(232, 93, 78, 0.3);
+    }
+
+    .comentario-item:last-child {
+        border-bottom: none !important;
+        margin-bottom: 0 !important;
+        padding-bottom: 0 !important;
+    }
+
+    /* Romper palabras largas para que no desborden el layout */
+    .receta-detalle .texto-receta,
+    .receta-detalle .paso-texto,
+    .receta-detalle .comentario-item p,
+    .receta-detalle h1 {
+        overflow-wrap: anywhere;
+        word-break: break-word;
+        white-space: pre-line;
+    }
+
+    /* Sidebar pegajoso en pantallas grandes */
+    @@media (min-width: 992px) {
+        .receta-detalle .sidebar-sticky {
+            position: sticky;
+            top: 1rem;
+        }
+    }
+
+    /* Hero con overlay sutil */
+    .receta-detalle .hero-bg::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(circle at top right, rgba(255,255,255,0.15), transparent 60%);
+        pointer-events: none;
+    }
+
+    .receta-detalle .hero-bg > * {
+        position: relative;
+        z-index: 1;
+    }
+
+    /* Comentarios con hover */
+    .receta-detalle .comentario-item {
+        transition: background-color 0.15s ease;
+        border-radius: 0.5rem;
+        padding: 0.75rem;
+    }
+
+    .receta-detalle .comentario-item:hover {
+        background-color: #f8f9fa;
+    }
+
+    /* Meta cards hover */
+    .receta-detalle .hero-card .row > div {
+        transition: background-color 0.2s ease;
+    }
+
+    .receta-detalle .hero-card .row > div:hover {
+        background-color: #f8f9fa;
+    }
+
+    /* Ingredientes con hover */
+    .receta-detalle .list-group-item {
+        transition: padding-left 0.15s ease;
+        border: none;
+    }
+
+    .receta-detalle .list-group-item:hover {
+        padding-left: 0.5rem !important;
+    }
+
+    /* Textarea de comentarios */
+    .receta-detalle .comentario-form textarea {
+        resize: vertical;
+        min-height: 60px;
+    }
+
+    /* Estrella de hover más marcada */
+    .receta-detalle .rating-stars-input .rating-star:hover ~ .rating-star i {
+        opacity: 0.4;
+    }
+</style>
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    private RecetaDto? receta;
+    private List<ComentarioDto>? comentarios;
+    private List<CategoriaDto>? categorias;
+    private List<IngredienteDto>? ingredientes;
+
+    private PromedioRatingDto? promedioRating;
+    private List<RatingDto>? ratings;
+    private RatingDto? miRating;
+    private int hoverRating = 0;
+
+    private string nuevoComentario = "";
+    private bool enviandoComentario = false;
+    private string mensajeExito = string.Empty;
+    private string mensajeError = string.Empty;
+
+    private void VolverARecetas() => navigation.NavigateTo("/recetas");
+    private void IrAEditar() => navigation.NavigateTo($"/recetas/editar/{Id}");
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var tareaReceta = recetaService.ObtenerPorId(Id);
+            var tareaComentarios = comentarioService.ObtenerPorReceta(Id);
+            var tareaCategorias = categoriaService.ObtenerTodas();
+            var tareaIngredientes = ingredienteService.ObtenerTodos();
+            var tareaRatings = CargarRatings();
+
+            await Task.WhenAll(tareaReceta, tareaComentarios, tareaCategorias, tareaIngredientes, tareaRatings);
+
+            receta = tareaReceta.Result;
+            comentarios = tareaComentarios.Result;
+            categorias = tareaCategorias.Result;
+            ingredientes = tareaIngredientes.Result;
+
+            if (receta == null)
+            {
+                navigation.NavigateTo("/recetas");
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error en OnInitializedAsync: {ex.Message}");
+            mensajeError = "Error al cargar la receta";
+        }
+    }
+
+    private async Task CargarRatings()
+    {
+        try
+        {
+            promedioRating = await ratingService.ObtenerPromedio(Id);
+            ratings = await ratingService.ObtenerPorReceta(Id);
+
+            try
+            {
+                var misRatings = await ratingService.ObtenerMisRatings();
+                miRating = misRatings?.FirstOrDefault(r => r.RecetaId == Id);
+            }
+            catch
+            {
+                miRating = null;
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"ERROR al cargar ratings: {ex.Message}");
+            promedioRating = new PromedioRatingDto
+            {
+                RecetaId = Id,
+                Promedio = 0,
+                TotalRatings = 0
+            };
+        }
+    }
+
+    private void SetHoverRating(int rating)
+    {
+        hoverRating = rating;
+        StateHasChanged();
+    }
+
+    private string GetRatingDescription(int rating)
+    {
+        return rating switch
+        {
+            1 => "Pésimo",
+            2 => "Regular",
+            3 => "Bueno",
+            4 => "Muy bueno",
+            5 => "Excelente",
+            _ => "Selecciona para calificar"
+        };
+    }
+
+    private async Task CrearRating(int valor)
+    {
+        try
+        {
+            var dto = new RatingCreacionDto
+            {
+                Valor = valor,
+                RecetaId = Id
+            };
+
+            var resultado = await ratingService.Crear(dto);
+
+            if (resultado != null)
+            {
+                mensajeExito = "¡Gracias por tu calificación!";
+                mensajeError = string.Empty;
+                hoverRating = 0;
+                await CargarRatings();
+            }
+            else
+            {
+                mensajeError = "No se pudo guardar tu calificación. ¿Ya la habías calificado antes?";
+                mensajeExito = string.Empty;
+            }
+        }
+        catch (Exception ex)
+        {
+            mensajeError = $"Error al crear rating: {ex.Message}";
+            Console.WriteLine($"Error CrearRating: {ex}");
+        }
+    }
+
+    private async Task EliminarMiRating()
+    {
+        if (miRating == null) return;
+
+        if (!await JSRuntime.InvokeAsync<bool>("confirm", "¿Eliminar tu calificación?"))
+            return;
+
+        try
+        {
+            var resultado = await ratingService.Eliminar(miRating.Id);
+
+            if (resultado)
+            {
+                mensajeExito = "Calificación eliminada";
+                mensajeError = string.Empty;
+                await CargarRatings();
+            }
+            else
+            {
+                mensajeError = "No se pudo eliminar la calificación";
+            }
+        }
+        catch (Exception ex)
+        {
+            mensajeError = "Error al eliminar";
+            Console.WriteLine($"Error EliminarMiRating: {ex.Message}");
+        }
+    }
+
+    private async Task HandleKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter" && e.CtrlKey && !string.IsNullOrWhiteSpace(nuevoComentario))
+        {
+            await CrearComentario();
+        }
+    }
+
+    private async Task CrearComentario()
+    {
+        if (string.IsNullOrWhiteSpace(nuevoComentario)) return;
+
+        enviandoComentario = true;
+
+        try
+        {
+            var dto = new ComentarioCreacionDto
+            {
+                Contenido = nuevoComentario.Trim(),
+                RecetaId = Id
+            };
+
+            var resultado = await comentarioService.Crear(dto);
+
+            if (resultado != null)
+            {
+                nuevoComentario = "";
+                comentarios = await comentarioService.ObtenerPorReceta(Id);
+            }
+            else
+            {
+                mensajeError = "No se pudo agregar el comentario";
+            }
+        }
+        catch (Exception ex)
+        {
+            mensajeError = "Error al crear comentario";
+            Console.WriteLine($"Error CrearComentario: {ex.Message}");
+        }
+        finally
+        {
+            enviandoComentario = false;
+        }
+    }
+
+    private async Task EliminarComentario(int comentarioId)
+    {
+        if (!await JSRuntime.InvokeAsync<bool>("confirm", "¿Eliminar este comentario?"))
+            return;
+
+        try
+        {
+            var resultado = await comentarioService.Eliminar(comentarioId);
+
+            if (resultado)
+            {
+                comentarios = await comentarioService.ObtenerPorReceta(Id);
+            }
+            else
+            {
+                mensajeError = "No se pudo eliminar el comentario";
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error EliminarComentario: {ex.Message}");
+        }
+    }
+
+    private async Task EliminarReceta()
+    {
+        if (!await JSRuntime.InvokeAsync<bool>("confirm", "¿Estás seguro de eliminar esta receta? Esta acción no se puede deshacer."))
+            return;
+
+        try
+        {
+            var resultado = await recetaService.Eliminar(Id);
+
+            if (resultado)
+            {
+                navigation.NavigateTo("/recetas");
+            }
+            else
+            {
+                mensajeError = "No se pudo eliminar la receta";
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error EliminarReceta: {ex.Message}");
+        }
+    }
+}

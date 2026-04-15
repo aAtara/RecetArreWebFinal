@@ -1,0 +1,687 @@
+@page "/recetas"
+@attribute [Authorize]
+@inject IRecetaService recetaService
+@inject ICategoriaService categoriaService
+@inject NavigationManager navigation
+@inject IJSRuntime JSRuntime
+
+<PageTitle>Mis Recetas | La Cocina</PageTitle>
+
+<style>
+    /* Tokens globales heredados de palette.css */
+    .kitchen-container {
+        background: linear-gradient(135deg, #f5f7fa 0%, var(--cream) 100%);
+        min-height: 100vh;
+        font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        padding-bottom: 3rem;
+    }
+
+    /* Header Premium */
+    .page-header {
+        background: linear-gradient(135deg, var(--dark) 0%, var(--darker) 100%);
+        border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+        padding: 3rem 2rem;
+        margin-bottom: 2.5rem;
+        position: relative;
+        overflow: hidden;
+        box-shadow: var(--shadow-lg);
+    }
+
+    .page-header::before {
+        content: '';
+        position: absolute;
+        top: -30%;
+        right: -10%;
+        width: 500px;
+        height: 500px;
+        background: radial-gradient(circle, rgba(232, 93, 78, 0.3) 0%, transparent 70%);
+        border-radius: 50%;
+    }
+
+    .header-content {
+        position: relative;
+        z-index: 1;
+    }
+
+    .header-title {
+        font-size: 2.5rem;
+        font-weight: 800;
+        color: white;
+        margin-bottom: 0.5rem;
+        letter-spacing: -0.02em;
+    }
+
+    .header-subtitle {
+        color: rgba(255, 255, 255, 0.85);
+        font-size: 1.1rem;
+        font-weight: 400;
+    }
+
+    .btn-nueva-receta {
+        background: var(--primary);
+        color: white;
+        border: none;
+        padding: 1rem 2rem;
+        border-radius: 50px;
+        font-weight: 700;
+        font-size: 1rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.75rem;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        box-shadow: 0 4px 16px rgba(232, 93, 78, 0.4);
+        text-decoration: none;
+        cursor: pointer;
+    }
+
+    .btn-nueva-receta:hover {
+        background: var(--primary-dark);
+        transform: translateY(-2px);
+        box-shadow: 0 8px 24px rgba(232, 93, 78, 0.5);
+        color: white;
+    }
+
+    .btn-nueva-receta i {
+        font-size: 1.25rem;
+    }
+
+    /* Filter Section */
+    .filter-section {
+        background: var(--white);
+        border-radius: var(--radius-md);
+        padding: 1.5rem;
+        margin-bottom: 2rem;
+        box-shadow: var(--shadow-sm);
+        border: 2px solid var(--border);
+    }
+
+    .filter-label {
+        font-size: 0.875rem;
+        font-weight: 700;
+        color: var(--dark);
+        margin-bottom: 0.5rem;
+        display: block;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .search-box {
+        position: relative;
+    }
+
+    .search-box i {
+        position: absolute;
+        left: 1rem;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--gray);
+        font-size: 1.1rem;
+    }
+
+    .search-input {
+        width: 100%;
+        padding: 0.875rem 1rem 0.875rem 2.75rem;
+        border: 2px solid var(--border);
+        border-radius: var(--radius-sm);
+        font-size: 1rem;
+        transition: all 0.3s ease;
+        background: var(--light);
+        font-weight: 500;
+    }
+
+    .search-input:focus {
+        outline: none;
+        border-color: var(--primary);
+        background: white;
+        box-shadow: 0 0 0 4px var(--primary-light);
+    }
+
+    .category-filter {
+        width: 100%;
+        padding: 0.875rem 1rem;
+        border: 2px solid var(--border);
+        border-radius: var(--radius-sm);
+        font-size: 1rem;
+        font-weight: 500;
+        background: var(--light);
+        cursor: pointer;
+        appearance: none;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%23264653' viewBox='0 0 16 16'%3E%3Cpath d='M7.247 11.14 2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 1rem center;
+        padding-right: 2.5rem;
+    }
+
+    .category-filter:focus {
+        outline: none;
+        border-color: var(--primary);
+        box-shadow: 0 0 0 4px var(--primary-light);
+    }
+
+    .btn-limpiar-filtros {
+        width: 100%;
+        padding: 0.875rem 1.5rem;
+        border: 2px solid var(--border);
+        background: white;
+        color: var(--gray);
+        border-radius: var(--radius-sm);
+        font-weight: 600;
+        font-size: 0.95rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        transition: all 0.3s ease;
+        cursor: pointer;
+    }
+
+    .btn-limpiar-filtros:hover {
+        border-color: var(--primary);
+        color: var(--primary);
+        background: var(--primary-light);
+    }
+
+    /* Recipe Cards */
+    .recipes-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+        gap: 1.5rem;
+    }
+
+    .recipe-card {
+        background: var(--white);
+        border-radius: var(--radius-md);
+        overflow: hidden;
+        box-shadow: var(--shadow-sm);
+        transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        border: 2px solid var(--border);
+        display: flex;
+        flex-direction: column;
+    }
+
+    .recipe-card:hover {
+        transform: translateY(-8px);
+        box-shadow: var(--shadow-lg);
+        border-color: var(--primary);
+    }
+
+    .recipe-image {
+        height: 200px;
+        background: linear-gradient(135deg, var(--gray-light) 0%, var(--border) 100%);
+        position: relative;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .recipe-image i {
+        font-size: 4rem;
+        color: var(--gray);
+        opacity: 0.5;
+    }
+
+    .recipe-badge {
+        position: absolute;
+        top: 1rem;
+        right: 1rem;
+        padding: 0.5rem 1rem;
+        border-radius: 50px;
+        font-size: 0.75rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+    }
+
+    .badge-publicado {
+        background: var(--secondary);
+        color: white;
+    }
+
+    .badge-borrador {
+        background: var(--gray);
+        color: white;
+    }
+
+    .recipe-content {
+        padding: 1.5rem;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .recipe-title {
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: var(--dark);
+        margin-bottom: 0.75rem;
+        line-height: 1.3;
+    }
+
+    .recipe-description {
+        color: var(--gray);
+        font-size: 0.95rem;
+        line-height: 1.6;
+        margin-bottom: 1.25rem;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        flex: 1;
+    }
+
+    .recipe-meta {
+        display: flex;
+        gap: 1.5rem;
+        padding: 1rem 0;
+        border-top: 2px solid var(--border);
+        border-bottom: 2px solid var(--border);
+        margin-bottom: 1.25rem;
+    }
+
+    .meta-item {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        color: var(--dark);
+        font-size: 0.9rem;
+        font-weight: 600;
+    }
+
+    .meta-item i {
+        color: var(--primary);
+        font-size: 1.1rem;
+    }
+
+    /* Action Buttons */
+    .recipe-actions {
+        display: flex;
+        gap: 0.75rem;
+    }
+
+    .btn-ver-receta {
+        flex: 1;
+        padding: 0.75rem 1rem;
+        background: var(--primary);
+        color: white;
+        border: none;
+        border-radius: var(--radius-sm);
+        font-weight: 700;
+        font-size: 0.9rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        transition: all 0.3s ease;
+        cursor: pointer;
+    }
+
+    .btn-ver-receta:hover {
+        background: var(--primary-dark);
+        transform: translateY(-1px);
+    }
+
+    .btn-editar-receta {
+        padding: 0.75rem 1rem;
+        background: var(--accent-light);
+        color: var(--accent);
+        border: 2px solid var(--accent);
+        border-radius: var(--radius-sm);
+        font-weight: 700;
+        font-size: 0.9rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        transition: all 0.3s ease;
+        cursor: pointer;
+    }
+
+    .btn-editar-receta:hover {
+        background: var(--accent);
+        color: white;
+    }
+
+    .btn-eliminar-receta {
+        padding: 0.75rem 1rem;
+        background: #fff5f5;
+        color: #e53e3e;
+        border: 2px solid #feb2b2;
+        border-radius: var(--radius-sm);
+        font-weight: 700;
+        font-size: 0.9rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        transition: all 0.3s ease;
+        cursor: pointer;
+    }
+
+    .btn-eliminar-receta:hover {
+        background: #e53e3e;
+        color: white;
+        border-color: #e53e3e;
+    }
+
+    /* Alerts */
+    .alert-cocina {
+        border: none;
+        border-radius: var(--radius-sm);
+        padding: 1.25rem;
+        margin-bottom: 1.5rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-weight: 500;
+        animation: slideIn 0.4s ease;
+    }
+
+    .alert-exito {
+        background: var(--secondary-light);
+        color: #1a5f56;
+        border-left: 5px solid var(--secondary);
+    }
+
+    .alert-error {
+        background: #fff5f5;
+        color: #c53030;
+        border-left: 5px solid #e53e3e;
+    }
+
+    /* Empty State */
+    .empty-state {
+        text-align: center;
+        padding: 5rem 2rem;
+        background: var(--white);
+        border-radius: var(--radius-md);
+        border: 3px dashed var(--border);
+    }
+
+    .empty-icon {
+        width: 120px;
+        height: 120px;
+        background: var(--primary-light);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 1.5rem;
+        font-size: 4rem;
+    }
+
+    .empty-title {
+        font-size: 1.75rem;
+        color: var(--dark);
+        font-weight: 700;
+        margin-bottom: 0.75rem;
+    }
+
+    .empty-text {
+        color: var(--gray);
+        margin-bottom: 1.5rem;
+        font-size: 1.1rem;
+    }
+
+    /* Loading */
+    .loading-state {
+        text-align: center;
+        padding: 4rem;
+        background: var(--white);
+        border-radius: var(--radius-md);
+        border: 2px solid var(--border);
+    }
+
+    .spinner-cocina {
+        width: 60px;
+        height: 60px;
+        border: 4px solid var(--border);
+        border-top-color: var(--primary);
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+        margin: 0 auto 1rem;
+    }
+
+    @@keyframes spin {
+        to { transform: rotate(360deg); }
+    }
+
+    @@keyframes slideIn {
+        from { opacity: 0; transform: translateY(-10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    @@media (max-width: 768px) {
+        .header-title {
+            font-size: 2rem;
+        }
+        .recipes-grid {
+            grid-template-columns: 1fr;
+        }
+        .recipe-actions {
+            flex-wrap: wrap;
+        }
+        .btn-ver-receta, .btn-editar-receta, .btn-eliminar-receta {
+            flex: 1;
+            min-width: calc(50% - 0.375rem);
+        }
+    }
+</style>
+
+<div class="kitchen-container">
+    <div class="container-fluid py-4 px-4">
+        <!-- Header -->
+        <div class="page-header">
+            <div class="row align-items-center header-content">
+                <div class="col-lg-8 mb-3 mb-lg-0">
+                    <h1 class="header-title">📖 Mis Recetas</h1>
+                    <p class="header-subtitle">Descubre, crea y comparte tus creaciones culinarias favoritas</p>
+                </div>
+                <div class="col-lg-4 text-lg-end">
+                    <button type="button" class="btn-nueva-receta" @onclick="IrACrear">
+                        <i class="bi bi-plus-lg"></i> Nueva Receta
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Alerts -->
+        @if (!string.IsNullOrEmpty(mensajeExito))
+        {
+            <div class="alert-cocina alert-exito" role="alert">
+                <div class="d-flex align-items-center">
+                    <i class="bi bi-check-circle-fill me-2 fs-5"></i>
+                    <span>@mensajeExito</span>
+                </div>
+                <button type="button" class="btn-close" @onclick="() => mensajeExito = string.Empty"></button>
+            </div>
+        }
+        
+        @if (!string.IsNullOrEmpty(mensajeError))
+        {
+            <div class="alert-cocina alert-error" role="alert">
+                <div class="d-flex align-items-center">
+                    <i class="bi bi-exclamation-circle-fill me-2 fs-5"></i>
+                    <span>@mensajeError</span>
+                </div>
+                <button type="button" class="btn-close" @onclick="() => mensajeError = string.Empty"></button>
+            </div>
+        }
+
+        <!-- Filters -->
+        <div class="filter-section">
+            <div class="row g-3 align-items-end">
+                <div class="col-12 col-md-5">
+                    <label class="filter-label">🔍 Buscar receta</label>
+                    <div class="search-box">
+                        <i class="bi bi-search"></i>
+                        <input type="text" class="search-input"
+                               placeholder="¿Qué te apetece cocinar hoy?"
+                               @bind="busqueda" @bind:event="oninput" />
+                    </div>
+                </div>
+                <div class="col-12 col-md-4">
+                    <label class="filter-label">🏷️ Filtrar por categoría</label>
+                    <select class="category-filter" @bind="categoriaFiltro">
+                        <option value="0">Todas las categorías</option>
+                        @if (categorias != null)
+                        {
+                            @foreach (var cat in categorias)
+                            {
+                                <option value="@cat.Id">@cat.Nombre</option>
+                            }
+                        }
+                    </select>
+                </div>
+                <div class="col-12 col-md-3">
+                    <button type="button" class="btn-limpiar-filtros" @onclick="LimpiarFiltros">
+                        <i class="bi bi-x-circle"></i> Limpiar filtros
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Content -->
+        @if (recetas == null)
+        {
+            <div class="loading-state">
+                <div class="spinner-cocina"></div>
+                <p class="text-muted fs-5">Cargando tus recetas...</p>
+            </div>
+        }
+        else if (!RecetasFiltradas.Any())
+        {
+            <div class="empty-state">
+                <div class="empty-icon">🍳</div>
+                <h3 class="empty-title">¡Empecemos a cocinar!</h3>
+                <p class="empty-text">Aún no tienes recetas guardadas. Crea tu primera receta y empieza tu aventura culinaria.</p>
+                <button type="button" class="btn-nueva-receta" @onclick="IrACrear">
+                    <i class="bi bi-plus-lg"></i> Crear primera receta
+                </button>
+            </div>
+        }
+        else
+        {
+            <div class="recipes-grid">
+                @foreach (var receta in RecetasFiltradas)
+                {
+                    <div class="recipe-card">
+                        <div class="recipe-image">
+                            <i class="bi bi-cup-hot"></i>
+                            @if (receta.EstaPublicado)
+                            {
+                                <span class="recipe-badge badge-publicado">✓ Publicado</span>
+                            }
+                            else
+                            {
+                                <span class="recipe-badge badge-borrador">✎ Borrador</span>
+                            }
+                        </div>
+
+                        <div class="recipe-content">
+                            <h5 class="recipe-title">@receta.Titulo</h5>
+                            <p class="recipe-description">
+                                @(string.IsNullOrEmpty(receta.Descripcion) ? "Sin descripción disponible" : receta.Descripcion)
+                            </p>
+
+                            <div class="recipe-meta">
+                                <div class="meta-item">
+                                    <i class="bi bi-clock"></i>
+                                    <span>@(receta.TiempoPreparacionMinutos + receta.TiempoCoccionMinutos) min</span>
+                                </div>
+                                <div class="meta-item">
+                                    <i class="bi bi-people"></i>
+                                    <span>@receta.Porciones porciones</span>
+                                </div>
+                            </div>
+
+                            <div class="recipe-actions">
+                                <button type="button" class="btn-ver-receta" @onclick="() => IrADetalle(receta.Id)">
+                                    <i class="bi bi-eye"></i> Ver
+                                </button>
+                                <button type="button" class="btn-editar-receta" @onclick="() => IrAEditar(receta.Id)">
+                                    <i class="bi bi-pencil"></i> Editar
+                                </button>
+                                <button type="button" class="btn-eliminar-receta" @onclick="() => EliminarReceta(receta.Id)">
+                                    <i class="bi bi-trash"></i> Eliminar
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    private List<RecetaDto>? recetas;
+    private List<CategoriaDto>? categorias;
+    private string busqueda = "";
+    private int categoriaFiltro = 0;
+    private string mensajeExito = string.Empty;
+    private string mensajeError = string.Empty;
+
+    private IEnumerable<RecetaDto> RecetasFiltradas
+    {
+        get
+        {
+            if (recetas == null) return Enumerable.Empty<RecetaDto>();
+
+            var resultado = recetas.AsEnumerable();
+
+            if (!string.IsNullOrWhiteSpace(busqueda))
+            {
+                resultado = resultado.Where(r =>
+                    r.Titulo.Contains(busqueda, StringComparison.OrdinalIgnoreCase) ||
+                    (r.Descripcion?.Contains(busqueda, StringComparison.OrdinalIgnoreCase) ?? false));
+            }
+
+            if (categoriaFiltro > 0)
+            {
+                resultado = resultado.Where(r => r.CategoriaIds.Contains(categoriaFiltro));
+            }
+
+            return resultado;
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        var tareaRecetas = recetaService.ObtenerTodas();
+        var tareaCategorias = categoriaService.ObtenerTodas();
+        await Task.WhenAll(tareaRecetas, tareaCategorias);
+        recetas = tareaRecetas.Result;
+        categorias = tareaCategorias.Result;
+    }
+
+    private async Task EliminarReceta(int id)
+    {
+        if (!await JSRuntime.InvokeAsync<bool>("confirm", "¿Estás seguro de eliminar esta receta? Esta acción no se puede deshacer."))
+            return;
+
+        mensajeError = string.Empty;
+        mensajeExito = string.Empty;
+
+        var resultado = await recetaService.Eliminar(id);
+
+        if (resultado)
+        {
+            mensajeExito = "¡Receta eliminada exitosamente!";
+            recetas = await recetaService.ObtenerTodas();
+        }
+        else
+        {
+            mensajeError = "No se pudo eliminar la receta. Inténtalo de nuevo.";
+        }
+    }
+
+    private void IrACrear() => navigation.NavigateTo("/recetas/crear");
+    private void IrADetalle(int id) => navigation.NavigateTo($"/recetas/{id}");
+    private void IrAEditar(int id) => navigation.NavigateTo($"/recetas/editar/{id}");
+
+    private void LimpiarFiltros()
+    {
+        busqueda = "";
+        categoriaFiltro = 0;
+    }
+}

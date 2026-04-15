@@ -1,0 +1,735 @@
+@page "/ingredientes"
+@attribute [Authorize]
+@inject IIngredienteService ingredienteService
+@inject IJSRuntime JSRuntime
+
+<PageTitle>Gestión de Ingredientes | La Cocina</PageTitle>
+
+<style>
+    /* Remap local tokens → paleta global unificada */
+    .kitchen-bg {
+        --terracotta: var(--primary);
+        --terracotta-dark: var(--primary-dark);
+        --sage: var(--secondary);
+        --sage-light: var(--secondary-light);
+        --warm-white: var(--white);
+        --charcoal: var(--dark);
+        --stone: var(--gray);
+        --sand: var(--border);
+    }
+
+    .kitchen-bg {
+        background: linear-gradient(135deg, var(--cream) 0%, #f5f1ea 100%);
+        min-height: 100vh;
+    }
+
+    .page-header {
+        background: linear-gradient(135deg, var(--charcoal) 0%, #3d4547 100%);
+        border-radius: var(--radius-md);
+        padding: 2rem;
+        margin-bottom: 2rem;
+        box-shadow: var(--shadow-md);
+    }
+
+    .page-title {
+        color: white;
+        font-size: 1.875rem;
+        font-weight: 700;
+        margin: 0;
+    }
+
+    .page-subtitle {
+        color: rgba(255, 255, 255, 0.7);
+        margin-top: 0.25rem;
+    }
+
+    .btn-nuevo {
+        background: var(--terracotta);
+        color: white;
+        border: none;
+        padding: 0.875rem 1.5rem;
+        border-radius: 50px;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 12px rgba(232, 93, 78, 0.35);
+        cursor: pointer;
+    }
+
+        .btn-nuevo:hover {
+            background: var(--terracotta-dark);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(232, 93, 78, 0.45);
+        }
+
+    .search-box {
+        background: var(--warm-white);
+        border-radius: var(--radius-md);
+        padding: 1.5rem;
+        box-shadow: var(--shadow-sm);
+        margin-bottom: 2rem;
+        border: 1px solid rgba(0, 0, 0, 0.04);
+    }
+
+    .search-input-cocina {
+        position: relative;
+    }
+
+        .search-input-cocina i {
+            position: absolute;
+            left: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--stone);
+        }
+
+        .search-input-cocina input {
+            width: 100%;
+            padding: 0.75rem 1rem 0.75rem 2.5rem;
+            border: 2px solid var(--sand);
+            border-radius: var(--radius-sm);
+            transition: all 0.3s ease;
+            background: var(--cream);
+        }
+
+            .search-input-cocina input:focus {
+                outline: none;
+                border-color: var(--terracotta);
+                background: white;
+                box-shadow: 0 0 0 4px rgba(232, 93, 78, 0.1);
+            }
+
+    .btn-limpiar {
+        padding: 0.75rem 1.5rem;
+        border: 2px solid var(--sand);
+        background: white;
+        color: var(--stone);
+        border-radius: var(--radius-sm);
+        font-weight: 500;
+        transition: all 0.3s ease;
+        cursor: pointer;
+    }
+
+        .btn-limpiar:hover {
+            border-color: var(--terracotta);
+            color: var(--terracotta);
+        }
+
+    .ingredient-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        gap: 1.5rem;
+        margin-bottom: 3rem;
+    }
+
+    .ingredient-card {
+        background: var(--warm-white);
+        border-radius: var(--radius-md);
+        box-shadow: var(--shadow-sm);
+        border: 1px solid rgba(0, 0, 0, 0.04);
+        transition: all 0.3s ease;
+        overflow: hidden;
+    }
+
+        .ingredient-card:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-md);
+        }
+
+    .ingredient-card-body {
+        padding: 1.5rem;
+    }
+
+    .ingredient-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: start;
+        margin-bottom: 1rem;
+    }
+
+    .ingredient-name {
+        font-size: 1.15rem;
+        font-weight: 700;
+        color: var(--charcoal);
+        margin: 0;
+    }
+
+    .dropdown-toggle-cocina {
+        background: none;
+        border: none;
+        color: var(--stone);
+        padding: 0.25rem;
+        cursor: pointer;
+        border-radius: 4px;
+        transition: all 0.2s;
+    }
+
+        .dropdown-toggle-cocina:hover {
+            background: var(--cream);
+            color: var(--charcoal);
+        }
+
+    .ingredient-notes {
+        color: var(--stone);
+        font-size: 0.9rem;
+        line-height: 1.5;
+        margin-bottom: 1rem;
+        min-height: 3em;
+    }
+
+    .ingredient-date {
+        font-size: 0.8rem;
+        color: var(--stone);
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding-top: 1rem;
+        border-top: 1px solid var(--sand);
+    }
+
+    .table-container {
+        background: var(--warm-white);
+        border-radius: var(--radius-md);
+        box-shadow: var(--shadow-sm);
+        overflow: hidden;
+        border: 1px solid rgba(0, 0, 0, 0.04);
+    }
+
+    .table-header {
+        padding: 1.25rem 1.5rem;
+        border-bottom: 1px solid var(--sand);
+        font-weight: 700;
+        color: var(--charcoal);
+        font-size: 1.1rem;
+    }
+
+    .table-cocina {
+        width: 100%;
+        margin: 0;
+    }
+
+        .table-cocina th {
+            background: var(--cream);
+            color: var(--charcoal);
+            font-weight: 600;
+            padding: 1rem 1.5rem;
+            border: none;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .table-cocina td {
+            padding: 1rem 1.5rem;
+            border-bottom: 1px solid var(--sand);
+            vertical-align: middle;
+        }
+
+        .table-cocina tr:last-child td {
+            border-bottom: none;
+        }
+
+        .table-cocina tr:hover td {
+            background: rgba(232, 93, 78, 0.03);
+        }
+
+    .btn-table-action {
+        width: 36px;
+        height: 36px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border: 1.5px solid var(--sand);
+        background: white;
+        color: var(--charcoal);
+        border-radius: 8px;
+        transition: all 0.2s;
+        cursor: pointer;
+    }
+
+        .btn-table-action:hover {
+            border-color: var(--terracotta);
+            color: var(--terracotta);
+            background: rgba(232, 93, 78, 0.05);
+        }
+
+        .btn-table-action.delete:hover {
+            border-color: #e74c3c;
+            color: #e74c3c;
+            background: #fdf0ef;
+        }
+
+    .modal-cocina {
+        background: rgba(0, 0, 0, 0.5);
+        backdrop-filter: blur(4px);
+    }
+
+    .modal-content-cocina {
+        border: none;
+        border-radius: var(--radius-md);
+        box-shadow: var(--shadow-md);
+    }
+
+    .modal-header-cocina {
+        background: var(--cream);
+        border-bottom: 1px solid var(--sand);
+        padding: 1.5rem;
+    }
+
+    .modal-title-cocina {
+        font-weight: 700;
+        color: var(--charcoal);
+    }
+
+    .modal-body-cocina {
+        padding: 1.5rem;
+    }
+
+    .modal-footer-cocina {
+        border-top: 1px solid var(--sand);
+        padding: 1.25rem 1.5rem;
+    }
+
+    .btn-modal-primary {
+        background: var(--terracotta);
+        color: white;
+        border: none;
+        padding: 0.625rem 1.5rem;
+        border-radius: 8px;
+        font-weight: 600;
+        transition: all 0.3s;
+    }
+
+        .btn-modal-primary:hover {
+            background: var(--terracotta-dark);
+        }
+
+    .btn-modal-secondary {
+        background: var(--sand);
+        color: var(--charcoal);
+        border: none;
+        padding: 0.625rem 1.5rem;
+        border-radius: 8px;
+        font-weight: 600;
+    }
+
+    .alert-cocina {
+        border: none;
+        border-radius: var(--radius-sm);
+        padding: 1rem 1.25rem;
+        margin-bottom: 1.5rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .alert-success-cocina {
+        background: var(--sage-light);
+        color: #2d6a4f;
+        border-left: 4px solid var(--sage);
+    }
+
+    .alert-error-cocina {
+        background: #fdf0ef;
+        color: #c0392b;
+        border-left: 4px solid #e74c3c;
+    }
+
+    .loading-cocina {
+        text-align: center;
+        padding: 4rem;
+        color: var(--stone);
+    }
+
+    .empty-cocina {
+        text-align: center;
+        padding: 3rem;
+        background: var(--warm-white);
+        border-radius: var(--radius-md);
+        border: 2px dashed var(--sand);
+    }
+
+    .empty-icon {
+        font-size: 3rem;
+        margin-bottom: 1rem;
+        opacity: 0.5;
+    }
+</style>
+
+<div class="kitchen-bg">
+    <div class="container-fluid py-4 px-4">
+        <!-- Header -->
+        <div class="page-header">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h1 class="page-title">Gestión de Ingredientes</h1>
+                    <p class="page-subtitle">Administra los ingredientes de tu cocina</p>
+                </div>
+                <div class="col-md-4 text-md-end mt-3 mt-md-0">
+                    <button class="btn-nuevo" @onclick="AbrirModalCrear">
+                        <i class="bi bi-plus-circle"></i> Nuevo Ingrediente
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Alerts -->
+        @if (!string.IsNullOrEmpty(mensajeError))
+        {
+            <div class="alert-cocina alert-error-cocina" role="alert">
+                <div class="d-flex align-items-center">
+                    <i class="bi bi-exclamation-circle-fill me-2"></i>
+                    <span>@mensajeError</span>
+                </div>
+                <button type="button" class="btn-close btn-close-sm" @onclick="() => mensajeError = string.Empty"></button>
+            </div>
+        }
+        @if (!string.IsNullOrEmpty(mensajeExito))
+        {
+            <div class="alert-cocina alert-success-cocina" role="alert">
+                <div class="d-flex align-items-center">
+                    <i class="bi bi-check-circle-fill me-2"></i>
+                    <span>@mensajeExito</span>
+                </div>
+                <button type="button" class="btn-close btn-close-sm" @onclick="() => mensajeExito = string.Empty"></button>
+            </div>
+        }
+
+        <!-- Search -->
+        <div class="search-box">
+            <div class="row g-3 align-items-center">
+                <div class="col-12 col-md-6 col-lg-4">
+                    <div class="search-input-cocina">
+                        <i class="bi bi-search"></i>
+                        <input type="text" placeholder="Buscar ingrediente..."
+                               @bind="busqueda" @bind:event="oninput" />
+                    </div>
+                </div>
+                <div class="col-12 col-md-6 col-lg-3">
+                    <button class="btn-limpiar w-100" @onclick="LimpiarBusqueda">
+                        <i class="bi bi-x-circle me-2"></i> Limpiar
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Grid View -->
+        <div class="ingredient-grid">
+            @if (ingredientes == null)
+            {
+                <div class="col-12 loading-cocina">
+                    <div class="spinner-border text-secondary mb-3" role="status"></div>
+                    <p>Cargando ingredientes...</p>
+                </div>
+            }
+            else if (!ingredientes.Any())
+            {
+                <div class="col-12 empty-cocina">
+                    <div class="empty-icon">🥕</div>
+                    <h5>No hay ingredientes</h5>
+                    <p class="text-muted">Comienza creando tu primer ingrediente.</p>
+                </div>
+            }
+            else
+            {
+                @foreach (var ingrediente in IngredientesFiltrados)
+                {
+                    <div class="ingredient-card">
+                        <div class="ingredient-card-body">
+                            <div class="ingredient-header">
+                                <h5 class="ingredient-name">@ingrediente.Nombre</h5>
+                                <div class="dropdown">
+                                    <button class="dropdown-toggle-cocina" type="button" data-bs-toggle="dropdown">
+                                        <i class="bi bi-three-dots-vertical"></i>
+                                    </button>
+                                    <ul class="dropdown-menu dropdown-menu-end">
+                                        <li>
+                                            <button class="dropdown-item" @onclick="() => AbrirModalEditar(ingrediente)">
+                                                <i class="bi bi-pencil me-2"></i> Editar
+                                            </button>
+                                        </li>
+                                        <li><hr class="dropdown-divider"></li>
+                                        <li>
+                                            <button class="dropdown-item text-danger" @onclick="() => EliminarIngrediente(ingrediente.Id)">
+                                                <i class="bi bi-trash me-2"></i> Eliminar
+                                            </button>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <p class="ingredient-notes">
+                                @(string.IsNullOrEmpty(ingrediente.Notas) ? "Sin notas" : ingrediente.Notas)
+                            </p>
+                            <div class="ingredient-date">
+                                <i class="bi bi-clock"></i>
+                                @ingrediente.CreadoUtc.ToString("dd/MM/yyyy")
+                            </div>
+                        </div>
+                    </div>
+                }
+            }
+        </div>
+
+        <!-- Table View -->
+        <div class="table-container">
+            <div class="table-header">
+                <i class="bi bi-list-ul me-2"></i> Vista de Lista
+            </div>
+            <div class="table-responsive">
+                <table class="table-cocina">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Nombre</th>
+                            <th>Notas</th>
+                            <th>Fecha Creación</th>
+                            <th class="text-end">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (ingredientes != null && ingredientes.Any())
+                        {
+                            @foreach (var ingrediente in IngredientesFiltrados)
+                            {
+                                <tr>
+                                    <td class="text-muted">#@ingrediente.Id</td>
+                                    <td class="fw-semibold">@ingrediente.Nombre</td>
+                                    <td class="text-muted">@(string.IsNullOrEmpty(ingrediente.Notas) ? "-" : ingrediente.Notas)</td>
+                                    <td>@ingrediente.CreadoUtc.ToString("dd/MM/yyyy HH:mm")</td>
+                                    <td class="text-end">
+                                        <button class="btn-table-action me-2" @onclick="() => AbrirModalEditar(ingrediente)" title="Editar">
+                                            <i class="bi bi-pencil"></i>
+                                        </button>
+                                        <button class="btn-table-action delete" @onclick="() => EliminarIngrediente(ingrediente.Id)" title="Eliminar">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="5" class="text-center text-muted py-4">
+                                    No hay ingredientes para mostrar
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal -->
+@if (mostrarModal)
+{
+    <div class="modal fade show d-block modal-cocina" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content modal-content-cocina">
+                <div class="modal-header modal-header-cocina">
+                    <h5 class="modal-title modal-title-cocina">
+                        @(ingredienteEditando == null ? "Nuevo Ingrediente" : "Editar Ingrediente")
+                    </h5>
+                    <button type="button" class="btn-close" @onclick="CerrarModal"></button>
+                </div>
+                <div class="modal-body modal-body-cocina">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Nombre <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" @bind="nombreIngrediente"
+                               placeholder="Ej: Tomate, Cebolla..."
+                               style="border: 2px solid var(--sand); padding: 0.75rem; border-radius: 8px;" />
+                    </div>
+                    <div class="mb-0">
+                        <label class="form-label fw-semibold">Notas</label>
+                        <textarea class="form-control" rows="3" @bind="notasIngrediente"
+                                  placeholder="Notas adicionales..."
+                                  style="border: 2px solid var(--sand); padding: 0.75rem; border-radius: 8px;"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer modal-footer-cocina">
+                    <button type="button" class="btn-modal-secondary" @onclick="CerrarModal">Cancelar</button>
+                    <button type="button" class="btn-modal-primary" @onclick="GuardarIngrediente" disabled="@guardando">
+                        @(ingredienteEditando == null ? "Crear" : "Guardar cambios")
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private List<IngredienteDto>? ingredientes;
+    private string busqueda = "";
+    private bool mostrarModal = false;
+    private bool guardando = false;
+    private IngredienteDto? ingredienteEditando = null;
+    private string nombreIngrediente = "";
+    private string notasIngrediente = "";
+    private string mensajeError = string.Empty;
+    private string mensajeExito = string.Empty;
+
+    private IEnumerable<IngredienteDto> IngredientesFiltrados
+    {
+        get
+        {
+            if (ingredientes == null) return Enumerable.Empty<IngredienteDto>();
+
+            if (string.IsNullOrWhiteSpace(busqueda))
+                return ingredientes;
+
+            return ingredientes.Where(i =>
+                i.Nombre.Contains(busqueda, StringComparison.OrdinalIgnoreCase) ||
+                (i.Notas?.Contains(busqueda, StringComparison.OrdinalIgnoreCase) ?? false)
+            );
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CargarIngredientes();
+    }
+
+    private async Task CargarIngredientes()
+    {
+        try
+        {
+            ingredientes = await ingredienteService.ObtenerTodos();
+        }
+        catch (Exception ex)
+        {
+            mensajeError = $"Error al cargar ingredientes: {ex.Message}";
+            ingredientes = new List<IngredienteDto>();
+        }
+    }
+
+    private void AbrirModalCrear()
+    {
+        ingredienteEditando = null;
+        nombreIngrediente = "";
+        notasIngrediente = "";
+        mensajeError = string.Empty;
+        mostrarModal = true;
+    }
+
+    private void AbrirModalEditar(IngredienteDto ingrediente)
+    {
+        ingredienteEditando = ingrediente;
+        nombreIngrediente = ingrediente.Nombre;
+        notasIngrediente = ingrediente.Notas ?? "";
+        mensajeError = string.Empty;
+        mostrarModal = true;
+    }
+
+    private void CerrarModal()
+    {
+        mostrarModal = false;
+        ingredienteEditando = null;
+        nombreIngrediente = "";
+        notasIngrediente = "";
+        mensajeError = string.Empty;
+    }
+
+    private async Task GuardarIngrediente()
+    {
+        if (string.IsNullOrWhiteSpace(nombreIngrediente))
+        {
+            mensajeError = "El nombre es requerido";
+            return;
+        }
+
+        guardando = true;
+        mensajeError = string.Empty;
+        mensajeExito = string.Empty;
+
+        try
+        {
+            if (ingredienteEditando == null)
+            {
+                var nuevo = new IngredienteCreacionDto
+                {
+                    Nombre = nombreIngrediente,
+                    Notas = string.IsNullOrWhiteSpace(notasIngrediente) ? null : notasIngrediente
+                };
+
+                var resultado = await ingredienteService.Crear(nuevo);
+
+                if (resultado != null)
+                {
+                    mensajeExito = "Ingrediente creado exitosamente";
+                    await CargarIngredientes();
+                    CerrarModal();
+                }
+                else
+                {
+                    mensajeError = "No se pudo crear el ingrediente. Verifica que el nombre no esté duplicado.";
+                }
+            }
+            else
+            {
+                var modificacion = new IngredienteModificacionDto
+                {
+                    Nombre = nombreIngrediente,
+                    Notas = string.IsNullOrWhiteSpace(notasIngrediente) ? null : notasIngrediente
+                };
+
+                var resultado = await ingredienteService.Actualizar(ingredienteEditando.Id, modificacion);
+
+                if (resultado)
+                {
+                    mensajeExito = "Ingrediente actualizado exitosamente";
+                    await CargarIngredientes();
+                    CerrarModal();
+                }
+                else
+                {
+                    mensajeError = "No se pudo actualizar el ingrediente";
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            mensajeError = $"Error: {ex.Message}";
+        }
+        finally
+        {
+            guardando = false;
+        }
+    }
+
+    private async Task EliminarIngrediente(int id)
+    {
+        if (!await JSRuntime.InvokeAsync<bool>("confirm", "¿Estás seguro de eliminar este ingrediente?"))
+            return;
+
+        mensajeError = string.Empty;
+        mensajeExito = string.Empty;
+
+        try
+        {
+            var resultado = await ingredienteService.Eliminar(id);
+
+            if (resultado)
+            {
+                mensajeExito = "Ingrediente eliminado exitosamente";
+                await CargarIngredientes();
+            }
+            else
+            {
+                mensajeError = "No se pudo eliminar el ingrediente";
+            }
+        }
+        catch (Exception ex)
+        {
+            mensajeError = $"Error al eliminar: {ex.Message}";
+        }
+    }
+
+    private void LimpiarBusqueda()
+    {
+        busqueda = "";
+    }
+}

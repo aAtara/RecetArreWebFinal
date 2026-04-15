@@ -1,0 +1,30 @@
+﻿@inherits LayoutComponentBase
+<div class="page">
+    <div class="sidebar">
+        <NavMenu />
+    </div>
+
+    <main>
+        <div class="top-row px-4">
+            <span class="text-muted small d-none d-md-inline me-auto ms-2" style="color: #264653 !important; font-weight: 600;">
+                <i class="bi bi-egg-fried me-1"></i> Tu recetario digital
+            </span>
+            <AuthorizeView>
+                <Authorized>
+                    <a href="recetas" class="link-brand">
+                        <i class="bi bi-book me-1"></i> Mis recetas
+                    </a>
+                </Authorized>
+                <NotAuthorized>
+                    <a href="login" class="link-brand">
+                        <i class="bi bi-box-arrow-in-right me-1"></i> Iniciar sesión
+                    </a>
+                </NotAuthorized>
+            </AuthorizeView>
+        </div>
+
+        <article class="content px-4">
+            @Body
+        </article>
+    </main>
+</div>
