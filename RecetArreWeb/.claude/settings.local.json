@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(//c/Users/erike/source/repos/RecetArreAPI2/RecetArreAPI2/**)",
+      "Bash(dotnet ef:*)",
+      "Bash(dotnet tool:*)"
+    ]
+  }
+}

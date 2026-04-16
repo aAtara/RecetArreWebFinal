@@ -1,3 +1,8 @@
+/* Estilos scoped del MainLayout: define el esqueleto con sidebar a
+   la izquierda (sticky en desktop) y el área principal con la top-row.
+   Breakpoint en 641px para pasar de layout apilado a lateral. */
+
+/* ==== Contenedor principal y main ==== */
 .page {
     position: relative;
     display: flex;
@@ -8,11 +13,13 @@ main {
     flex: 1;
 }
 
+/* ==== Sidebar (NavMenu) ==== */
 .sidebar {
     background-image: linear-gradient(180deg, #264653 0%, #1a323c 100%);
     box-shadow: 4px 0 20px rgba(0,0,0,0.08);
 }
 
+/* ==== Top-row (barra superior con link contextual) ==== */
 .top-row {
     background-color: #fff8f0;
     border-bottom: 2px solid #f4a261;
@@ -37,6 +44,7 @@ main {
         text-overflow: ellipsis;
     }
 
+/* ==== Responsive ==== */
 @media (max-width: 640.98px) {
     .top-row {
         justify-content: space-between;

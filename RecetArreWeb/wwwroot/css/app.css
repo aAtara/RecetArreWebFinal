@@ -1,3 +1,11 @@
+/* ======================================================================
+   app.css — Estilos globales de RecetArre.
+   Overrides mínimos sobre Bootstrap + reglas base (typografía, focus
+   rings con la coral de marca, utilidades de layout compartidas, error-boundary).
+   Tokens de diseño (colores, radios, sombras) viven en palette.css:
+   este archivo asume esas variables ya disponibles en :root.
+   ====================================================================== */
+
 html, body {
     font-family: 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
 }

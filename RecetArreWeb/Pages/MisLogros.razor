@@ -1,0 +1,280 @@
+@* ================================================================
+   MisLogros — Galería de medallas del usuario (ruta "/logros").
+   Requiere auth. Al entrar, primero dispara una evaluación en el
+   backend (EvaluarAhora) y recién después pide las medallas con
+   progreso, para que el usuario vea al toque cualquier logro que
+   ganó pero todavía no estaba marcado como desbloqueado.
+   Usa IMedallaService — endpoint autenticado "mis-medallas".
+   ================================================================ *@
+@page "/logros"
+@attribute [Authorize]
+@inject IMedallaService medallaService
+
+<PageTitle>Mis logros | RecetArre</PageTitle>
+
+<div class="kitchen-container">
+    <div class="container-fluid py-4 px-3 px-md-4">
+
+        <!-- Header -->
+        <div class="page-header">
+            <div class="row align-items-center header-content">
+                <div class="col-lg-8 mb-3 mb-lg-0">
+                    <h1 class="header-title">🏅 Mis logros</h1>
+                    <p class="header-subtitle">
+                        Cada medalla cuenta una historia. ¿Qué vas a desbloquear hoy?
+                    </p>
+                </div>
+                @if (medallas != null)
+                {
+                    <div class="col-lg-4 text-lg-end header-content">
+                        <div class="logros-counter">
+                            <div class="logros-counter-num">
+                                @medallas.Count(m => m.Desbloqueada) / @medallas.Count
+                            </div>
+                            <div class="logros-counter-label">Desbloqueadas</div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+
+        @if (medallas == null)
+        {
+            <div class="loading-state">
+                <div class="spinner-cocina"></div>
+                <p class="text-muted fs-5">Cargando tus medallas...</p>
+            </div>
+        }
+        else
+        {
+            <!-- Barra de progreso global -->
+            <div class="progreso-global mb-4">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="fw-bold" style="color: var(--dark);">Progreso general</span>
+                    <span class="text-muted">@(PorcentajeGlobal.ToString("F0"))%</span>
+                </div>
+                <div class="progress" style="height: 14px; border-radius: 10px; background: var(--gray-light);">
+                    <div class="progress-bar"
+                         style="width: @(PorcentajeGlobal.ToString("F0"))%;
+                                background: linear-gradient(90deg, var(--primary), var(--accent));
+                                border-radius: 10px;"></div>
+                </div>
+            </div>
+
+            <!-- Galería de medallas: una card por cada entrada del catálogo,
+                 con estilo "desbloqueada" vs "bloqueada" según el progreso.
+                 El color de cada medalla viene del backend y se inyecta
+                 como CSS var --tier-color para tintar bordes/sombras. -->
+            <div class="medallas-grid">
+                @foreach (var m in medallas.OrderBy(x => x.Orden))
+                {
+                    // Porcentaje de avance hacia el umbral de desbloqueo.
+                    // Si Umbral es 0 (medallas "puntuales") evitamos dividir por cero.
+                    var pct = m.Umbral > 0 ? (m.ProgresoActual * 100.0 / m.Umbral) : 0;
+                    <div class="medalla-card @(m.Desbloqueada ? "desbloqueada" : "bloqueada")"
+                         style="--tier-color: @m.Color;">
+                        <div class="medalla-icono">@m.Icono</div>
+                        <div class="medalla-tier-badge">@m.Tier</div>
+                        <h5 class="medalla-nombre">@m.Nombre</h5>
+                        <p class="medalla-desc">@m.Descripcion</p>
+
+                        @if (m.Desbloqueada)
+                        {
+                            <div class="medalla-estado text-success">
+                                <i class="bi bi-check-circle-fill"></i>
+                                Desbloqueada
+                                @if (m.DesbloqueadaUtc.HasValue)
+                                {
+                                    <span class="d-block small text-muted mt-1">
+                                        @m.DesbloqueadaUtc.Value.ToLocalTime().ToString("dd/MM/yyyy")
+                                    </span>
+                                }
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="medalla-progreso">
+                                <div class="d-flex justify-content-between small mb-1">
+                                    <span class="text-muted">Progreso</span>
+                                    <span class="fw-semibold">@m.ProgresoActual / @m.Umbral</span>
+                                </div>
+                                <div class="progress" style="height: 8px;">
+                                    <div class="progress-bar"
+                                         style="width: @(pct.ToString("F0"))%; background: var(--tier-color);"></div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+<style>
+    .logros-counter {
+        display: inline-block;
+        background: rgba(255, 255, 255, 0.12);
+        backdrop-filter: blur(8px);
+        padding: 1rem 1.5rem;
+        border-radius: var(--radius-md);
+        border: 2px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .logros-counter-num {
+        font-family: var(--font-display);
+        font-size: 2.25rem;
+        font-weight: 800;
+        color: white;
+        line-height: 1;
+    }
+
+    .logros-counter-label {
+        color: rgba(255, 255, 255, 0.85);
+        font-size: 0.85rem;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        margin-top: 0.35rem;
+    }
+
+    .progreso-global {
+        background: white;
+        padding: 1.25rem 1.5rem;
+        border-radius: var(--radius-md);
+        border: 2px solid var(--border);
+        box-shadow: var(--shadow-sm);
+    }
+
+    .medallas-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+        gap: 1.25rem;
+    }
+
+    .medalla-card {
+        background: white;
+        border-radius: var(--radius-md);
+        padding: 1.75rem 1.25rem;
+        text-align: center;
+        border: 2px solid var(--border);
+        position: relative;
+        overflow: hidden;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .medalla-card.desbloqueada {
+        border-color: var(--tier-color);
+        box-shadow: 0 8px 24px color-mix(in srgb, var(--tier-color) 35%, transparent);
+        animation: pop 0.4s ease-out;
+    }
+
+    .medalla-card.desbloqueada::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        left: -20%;
+        width: 140%;
+        height: 100%;
+        background: linear-gradient(120deg, transparent, color-mix(in srgb, var(--tier-color) 20%, transparent), transparent);
+        transform: rotate(-25deg);
+        pointer-events: none;
+    }
+
+    .medalla-card.desbloqueada:hover {
+        transform: translateY(-6px) scale(1.02);
+    }
+
+    .medalla-card.bloqueada {
+        opacity: 0.65;
+        filter: grayscale(60%);
+    }
+
+    .medalla-card.bloqueada .medalla-icono {
+        filter: grayscale(100%);
+    }
+
+    .medalla-card.bloqueada:hover {
+        opacity: 0.95;
+        filter: grayscale(20%);
+        transform: translateY(-3px);
+    }
+
+    .medalla-icono {
+        font-size: 4rem;
+        line-height: 1;
+        margin-bottom: 0.75rem;
+        filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.15));
+        display: inline-block;
+    }
+
+    .medalla-card.desbloqueada .medalla-icono {
+        animation: flotar-medalla 3s ease-in-out infinite;
+    }
+
+    .medalla-tier-badge {
+        display: inline-block;
+        background: var(--tier-color);
+        color: white;
+        padding: 0.25rem 0.75rem;
+        border-radius: 50px;
+        font-size: 0.7rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        margin-bottom: 0.75rem;
+        box-shadow: 0 2px 6px color-mix(in srgb, var(--tier-color) 50%, transparent);
+    }
+
+    .medalla-nombre {
+        font-family: var(--font-display);
+        font-weight: 800;
+        color: var(--dark);
+        margin: 0 0 0.5rem;
+        font-size: 1.1rem;
+    }
+
+    .medalla-desc {
+        color: var(--gray);
+        font-size: 0.85rem;
+        line-height: 1.45;
+        margin-bottom: 1rem;
+        min-height: 3.5em;
+    }
+
+    .medalla-estado {
+        font-weight: 700;
+        font-size: 0.9rem;
+    }
+
+    .medalla-progreso {
+        margin-top: 0.5rem;
+    }
+
+    @@keyframes pop {
+        0% { transform: scale(0.8); opacity: 0; }
+        60% { transform: scale(1.05); }
+        100% { transform: scale(1); opacity: 1; }
+    }
+
+    @@keyframes flotar-medalla {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-6px); }
+    }
+</style>
+
+@code {
+    private List<MedallaConProgresoDto>? medallas;
+
+    private double PorcentajeGlobal =>
+        medallas == null || medallas.Count == 0
+            ? 0
+            : medallas.Count(m => m.Desbloqueada) * 100.0 / medallas.Count;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Dispara una evaluación silenciosa antes de listar,
+        // para cubrir medallas ganadas sin haber accionado nada nuevo.
+        await medallaService.EvaluarAhora();
+        medallas = await medallaService.ObtenerMisMedallas();
+    }
+}

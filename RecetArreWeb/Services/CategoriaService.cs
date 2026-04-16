@@ -3,6 +3,12 @@ using RecetArreWeb.DTOs;
 
 namespace RecetArreWeb.Services
 {
+    /// <summary>
+    /// Cliente HTTP para el endpoint <c>api/Categorias</c> de la API.
+    /// Expone el CRUD completo de categorías de receta (Postres, Entradas,
+    /// etc.). Los métodos devuelven listas/objetos ya deserializados o
+    /// null/false ante error, sin propagar excepciones al caller.
+    /// </summary>
     public interface ICategoriaService
     {
         Task<List<CategoriaDto>> ObtenerTodas();

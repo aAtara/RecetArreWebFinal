@@ -1,3 +1,9 @@
+@* ================================================================
+   Login — Formulario de inicio de sesión (ruta "/login").
+   Pública (no requiere auth). Usa IAuthService para autenticar
+   contra la API, y al recibir un token llama a AuthStateProvider
+   para notificar el login y que la UI se refresque como autenticada.
+   ================================================================ *@
 @page "/login"
 @inject IAuthService authService
 @inject NavigationManager navigation
@@ -74,6 +80,11 @@
     private bool cargando = false;
     private string mensajeError = string.Empty;
 
+    /// <summary>
+    /// Se dispara cuando el form pasa las validaciones. Intenta loguear
+    /// contra la API y, si hay éxito, avisa al AuthStateProvider y
+    /// redirige al home.
+    /// </summary>
     private async Task HandleLogin()
     {
         cargando = true;
@@ -85,7 +96,8 @@
 
             if (respuesta != null)
             {
-                // Notificar al AuthStateProvider que el usuario inició sesión
+                // El token ya lo guardó AuthService; acá solo avisamos a
+                // Blazor para que re-renderice los AuthorizeView.
                 var authProvider = (AuthStateProvider)authStateProvider;
                 authProvider.NotificarLogin(respuesta.Token);
 

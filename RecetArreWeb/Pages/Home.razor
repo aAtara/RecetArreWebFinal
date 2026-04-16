@@ -1,3 +1,10 @@
+@* ================================================================
+   Home — Landing pública de RecetArre (ruta "/").
+   No requiere auth. Muestra hero, features y un CTA distinto según
+   si el usuario está logueado o no (usa <AuthorizeView> para eso).
+   Solo necesita NavigationManager para mover al usuario a /recetas,
+   /registro o /login según el botón que toque.
+   ================================================================ *@
 @page "/"
 @inject NavigationManager navigation
 

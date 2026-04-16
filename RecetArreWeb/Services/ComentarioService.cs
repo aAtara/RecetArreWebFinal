@@ -3,6 +3,11 @@ using RecetArreWeb.DTOs;
 
 namespace RecetArreWeb.Services
 {
+    /// <summary>
+    /// Cliente HTTP para <c>api/Comentarios</c>. Lista, crea, edita y
+    /// elimina comentarios asociados a una receta. Crear/editar/borrar
+    /// requieren usuario autenticado (el backend lo chequea).
+    /// </summary>
     public interface IComentarioService
     {
         Task<List<ComentarioDto>> ObtenerPorReceta(int recetaId);

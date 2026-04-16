@@ -1,4 +1,12 @@
-﻿<CascadingAuthenticationState>
+﻿@* ================================================================
+   App.razor — Componente raíz de la aplicación.
+   Envuelve el router en <CascadingAuthenticationState> para que todas
+   las páginas puedan consultar el estado de autenticación vía
+   <AuthorizeView>. Usa AuthorizeRouteView para respetar los
+   [Authorize] de cada página y mostrar "Acceso Denegado" cuando
+   corresponde, con MainLayout como layout por defecto.
+   ================================================================ *@
+<CascadingAuthenticationState>
     <Router AppAssembly="@typeof(App).Assembly">
         <Found Context="routeData">
             <AuthorizeRouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)">

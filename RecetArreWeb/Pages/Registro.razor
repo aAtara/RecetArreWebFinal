@@ -1,3 +1,9 @@
+@* ================================================================
+   Registro — Alta de nuevos usuarios (ruta "/registro").
+   Pública. Valida que las dos contraseñas coincidan del lado del
+   cliente antes de mandar al endpoint de registro. Si sale bien,
+   el backend devuelve un JWT y se loguea al usuario automáticamente.
+   ================================================================ *@
 @page "/registro"
 @inject IAuthService authService
 @inject NavigationManager navigation
@@ -81,8 +87,15 @@
     private bool cargando = false;
     private string mensajeError = string.Empty;
 
+    /// <summary>
+    /// Valida el match de contraseñas y llama al endpoint de registro.
+    /// Tras éxito, notifica al AuthStateProvider con el token recién
+    /// emitido y lleva al usuario al home ya autenticado.
+    /// </summary>
     private async Task HandleRegistro()
     {
+        // Chequeo client-side: el backend no valida "confirmar password",
+        // es responsabilidad del form.
         if (credenciales.Password != confirmarPassword)
         {
             mensajeError = "Las contraseñas no coinciden";

@@ -1,3 +1,9 @@
+@* ================================================================
+   Ingredientes — ABM de ingredientes (ruta "/ingredientes").
+   Requiere auth. Mismo patrón que Categorias: IIngredienteService para
+   CRUD, IJSRuntime para confirmar eliminaciones, vista grid + tabla
+   y modal inline para crear/editar.
+   ================================================================ *@
 @page "/ingredientes"
 @attribute [Authorize]
 @inject IIngredienteService ingredienteService
@@ -572,6 +578,7 @@
     private string mensajeError = string.Empty;
     private string mensajeExito = string.Empty;
 
+    /// <summary>Filtra por nombre + notas en modo case-insensitive.</summary>
     private IEnumerable<IngredienteDto> IngredientesFiltrados
     {
         get

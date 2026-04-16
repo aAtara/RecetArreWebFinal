@@ -1,4 +1,11 @@
-﻿<div class="top-row ps-3 navbar navbar-dark">
+﻿@* ================================================================
+   NavMenu — Menú lateral con el branding y los links principales.
+   Muestra distintos links según si el usuario está autenticado o no
+   (Categorías/Ingredientes/Recetas/Logros vs. Login/Registro), y
+   maneja el colapso en mobile. El botón "Cerrar sesión" invoca a
+   AuthService y notifica al AuthStateProvider para refrescar la UI.
+   ================================================================ *@
+<div class="top-row ps-3 navbar navbar-dark">
     <div class="container-fluid">
         <a class="navbar-brand d-flex align-items-center gap-2" href="">
             <span style="font-size:1.3rem;">🍳</span>
@@ -18,6 +25,7 @@
             </NavLink>
         </div>
 
+        @* Links visibles solo para usuarios autenticados *@
         <AuthorizeView>
             <Authorized>
                 <div class="nav-item px-3">
@@ -35,9 +43,16 @@
                         <span class="bi bi-book" aria-hidden="true"></span> Recetas
                     </NavLink>
                 </div>
+                <div class="nav-item px-3">
+                    <NavLink class="nav-link" href="logros">
+                        <span class="bi bi-trophy-fill" aria-hidden="true"></span> Logros
+                    </NavLink>
+                </div>
             </Authorized>
         </AuthorizeView>
 
+        @* Sección de cuenta: login/registro si no hay sesión,
+           saludo + botón logout si sí la hay. *@
         <AuthorizeView>
             <NotAuthorized>
                 <div class="nav-item px-3">
@@ -86,13 +101,20 @@
     [Inject]
     private NavigationManager navigation { get; set; } = default!;
 
+    /// <summary>
+    /// Cierra sesión: borra el token del localStorage, avisa al
+    /// AuthStateProvider para que toda la UI se re-renderice como
+    /// anónima y redirige a /login.
+    /// </summary>
     private async Task Logout()
     {
         await authService.Logout();
-        
+
+        // Cast seguro: sabemos que es nuestra implementación concreta
+        // porque así está registrada en Program.cs.
         var authProvider = (AuthStateProvider)authStateProvider;
         authProvider.NotificarLogout();
-        
+
         navigation.NavigateTo("/login");
     }
 }

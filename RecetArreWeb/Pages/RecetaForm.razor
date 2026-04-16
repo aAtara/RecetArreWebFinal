@@ -1,3 +1,10 @@
+@* ================================================================
+   RecetaForm — Formulario único para crear (ruta /recetas/crear)
+   y editar (ruta /recetas/editar/{Id}) recetas. Requiere sesión.
+   Si Id es null → modo creación; si trae valor → carga la receta y
+   modo edición. Al guardar, el backend evalúa medallas del autor
+   (por ej. "Primer plato" o "Chef novato").
+   ================================================================ *@
 @page "/recetas/crear"
 @page "/recetas/editar/{Id:int}"
 @attribute [Authorize]

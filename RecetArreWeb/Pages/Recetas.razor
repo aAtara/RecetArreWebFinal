@@ -1,3 +1,11 @@
+@* ================================================================
+   Recetas — Listado/Dashboard de recetas del usuario autenticado.
+   Ruta: /recetas (requiere sesión).
+   Permite buscar, filtrar por categoría, ver tarjetas con preview,
+   navegar al detalle y crear nuevas. Inyecta RecetaService y
+   CategoriaService para datos; IJSRuntime se usa para pequeñas
+   interacciones DOM (ej. confirmaciones).
+   ================================================================ *@
 @page "/recetas"
 @attribute [Authorize]
 @inject IRecetaService recetaService

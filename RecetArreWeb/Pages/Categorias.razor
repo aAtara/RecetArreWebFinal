@@ -1,3 +1,9 @@
+@* ================================================================
+   Categorias — ABM de categorías de recetas (ruta "/categorias").
+   Requiere auth ([Authorize]). Usa ICategoriaService para CRUD e
+   IJSRuntime solo para el window.confirm() antes de eliminar.
+   Muestra la lista en grid + tabla y un modal inline para crear/editar.
+   ================================================================ *@
 @page "/categorias"
 @attribute [Authorize]
 @inject ICategoriaService categoriaService
@@ -589,6 +595,10 @@
     private string mensajeError = string.Empty;
     private string mensajeExito = string.Empty;
 
+    /// <summary>
+    /// Aplica el filtro de búsqueda (nombre + descripción, case-insensitive)
+    /// sobre la lista cargada. Si no hay búsqueda, devuelve todo.
+    /// </summary>
     private IEnumerable<CategoriaDto> CategoriasFiltradas
     {
         get
@@ -650,6 +660,10 @@
         mensajeError = string.Empty;
     }
 
+    /// <summary>
+    /// Guarda el modal: si <c>categoriaEditando</c> es null crea una
+    /// nueva, si no, edita la existente. Recarga la lista al terminar.
+    /// </summary>
     private async Task GuardarCategoria()
     {
         if (string.IsNullOrWhiteSpace(nombreCategoria))

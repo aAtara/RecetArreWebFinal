@@ -1,3 +1,14 @@
+@* ================================================================
+   RecetaDetalle — Vista completa de una receta (ruta /recetas/{Id}).
+   Muestra título, foto, ingredientes, pasos numerados, autor,
+   comentarios y rating interactivo (1-5 estrellas). Acepta nuevos
+   comentarios (Ctrl+Enter envía) y calificaciones que, al POSTearse,
+   disparan la evaluación de medallas en el backend para el que
+   califica y para el autor de la receta.
+   NO requiere [Authorize] (se puede ver público), pero las acciones
+   (comentar, calificar) sí usan token y el backend las rechaza si
+   no hay sesión.
+   ================================================================ *@
 @page "/recetas/{Id:int}"
 @using System
 @using System.Globalization

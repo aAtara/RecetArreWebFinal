@@ -3,6 +3,11 @@ using RecetArreWeb.DTOs;
 
 namespace RecetArreWeb.Services
 {
+    /// <summary>
+    /// Cliente HTTP para <c>api/Ratings</c>. Cubre las calificaciones
+    /// (1-5 estrellas) que los usuarios dan a cada receta: listado por
+    /// receta, promedio + distribución, mis ratings, crear/editar/borrar.
+    /// </summary>
     public interface IRatingService
     {
         Task<List<RatingDto>> ObtenerPorReceta(int recetaId);

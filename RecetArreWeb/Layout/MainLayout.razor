@@ -1,4 +1,11 @@
-﻿@inherits LayoutComponentBase
+﻿@* ================================================================
+   MainLayout — Layout general de la app.
+   Compone la barra lateral (NavMenu) con el área principal y una
+   barra superior que muestra un acceso a "Mis recetas" o a login
+   según el estado de autenticación. @Body es donde se renderiza
+   cada página.
+   ================================================================ *@
+@inherits LayoutComponentBase
 <div class="page">
     <div class="sidebar">
         <NavMenu />

@@ -3,6 +3,10 @@ using RecetArreWeb.DTOs;
 
 namespace RecetArreWeb.Services
 {
+    /// <summary>
+    /// Cliente HTTP para <c>api/Ingredientes</c>. CRUD sobre el catálogo
+    /// de ingredientes reutilizables que luego se asocian a cada receta.
+    /// </summary>
     public interface IIngredienteService
     {
         Task<List<IngredienteDto>> ObtenerTodos();

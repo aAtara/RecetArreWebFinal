@@ -3,6 +3,11 @@ using RecetArreWeb.DTOs;
 
 namespace RecetArreWeb.Services
 {
+    /// <summary>
+    /// Cliente HTTP para <c>api/Recetas</c>. Maneja el CRUD de recetas,
+    /// incluyendo sus relaciones con categorías e ingredientes (que se
+    /// envían como listas de IDs en los DTOs de creación/modificación).
+    /// </summary>
     public interface IRecetaService
     {
         Task<List<RecetaDto>> ObtenerTodas();

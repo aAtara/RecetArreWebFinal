@@ -1,7 +1,11 @@
 using System.ComponentModel.DataAnnotations;
 
+// DTOs de Receta. Son la pieza central: agregan categorías e ingredientes
+// como listas de IDs, y llevan validaciones (DataAnnotations) que el form
+// de Blazor respeta en el cliente además del backend.
 namespace RecetArreWeb.DTOs
 {
+    /// <summary>Receta completa tal como la devuelve la API (lectura).</summary>
     public class RecetaDto
     {
         public int Id { get; set; }
@@ -19,6 +23,7 @@ namespace RecetArreWeb.DTOs
         public List<int> IngredienteIds { get; set; } = new();
     }
 
+    /// <summary>Payload para crear una receta nueva desde el formulario.</summary>
     public class RecetaCreacionDto
     {
         [Required(ErrorMessage = "El título es requerido")]
@@ -47,6 +52,7 @@ namespace RecetArreWeb.DTOs
         public List<int> IngredienteIds { get; set; } = new();
     }
 
+    /// <summary>Payload para editar una receta existente (mismos campos que creación).</summary>
     public class RecetaModificacionDto
     {
         [Required(ErrorMessage = "El título es requerido")]
