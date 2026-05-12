@@ -36,12 +36,10 @@ builder.Services.AddScoped(sp =>
     var handler = sp.GetRequiredService<AuthorizationMessageHandler>();
     handler.InnerHandler = new HttpClientHandler();
 
-    // BaseAddress apunta a la API de RecetArre (en desarrollo, Kestrel
-    // local con HTTPS en el puerto 7019). Para producción se debería
-    // cambiar por la URL pública.
+    // BaseAddress apunta a la API de RecetArre desplegada en somee.com.
     var httpClient = new HttpClient(handler)
     {
-        BaseAddress = new Uri("https://localhost:7019/")
+        BaseAddress = new Uri("https://RecetArreErik.somee.com/")
     };
 
     return httpClient;
